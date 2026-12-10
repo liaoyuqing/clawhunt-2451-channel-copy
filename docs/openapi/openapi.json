@@ -1,0 +1,579 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "会员空间平台 · 运营辅助 · 渠道文案生成接口",
+    "description": "POST /api/ops/channel-copy/generate 创建父任务与每渠道子任务并并行生成 L2 草稿。",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/ops/channel-copy/generate": {
+      "post": {
+        "tags": [
+          "ops-channel-copy"
+        ],
+        "summary": "创建一稿多渠道生成任务（单渠道或多渠道并行）",
+        "operationId": "generate_copy_api_ops_channel_copy_generate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "父任务与每渠道子任务已创建",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenerateAccepted"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求体校验失败（渠道重复 / notice 缺 notice_type / 字段越界）"
+          },
+          "429": {
+            "description": "当日生成上限（按渠道数计）已用尽"
+          }
+        }
+      }
+    },
+    "/api/ops/jobs/{parent_job_id}": {
+      "get": {
+        "tags": [
+          "ops-channel-copy"
+        ],
+        "summary": "聚合查询父任务与各渠道子任务状态",
+        "operationId": "get_job_api_ops_jobs__parent_job_id__get",
+        "parameters": [
+          {
+            "name": "parent_job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Parent Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParentJobStatus"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "父任务不存在"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ops/drafts/{draft_id}": {
+      "get": {
+        "tags": [
+          "ops-channel-copy"
+        ],
+        "summary": "读取一份 L2 草稿（只读，仍处于复核队列）",
+        "operationId": "get_draft_api_ops_drafts__draft_id__get",
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Draft Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "草稿不存在"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ops/channel-copy/usage": {
+      "get": {
+        "tags": [
+          "ops-channel-copy"
+        ],
+        "summary": "当日按渠道计的生成用量",
+        "operationId": "usage_api_ops_channel_copy_usage_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyUsageOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ChildJobRef": {
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": [
+              "wechat_article",
+              "xiaohongshu",
+              "community",
+              "notice"
+            ],
+            "title": "Channel"
+          },
+          "job_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Job Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "channel",
+          "job_id"
+        ],
+        "title": "ChildJobRef"
+      },
+      "ChildJobStatus": {
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": [
+              "wechat_article",
+              "xiaohongshu",
+              "community",
+              "notice"
+            ],
+            "title": "Channel"
+          },
+          "job_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Job Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "drafted",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "draft_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft Id"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "channel",
+          "job_id",
+          "status"
+        ],
+        "title": "ChildJobStatus"
+      },
+      "DailyUsageOut": {
+        "properties": {
+          "usage_date": {
+            "type": "string",
+            "title": "Usage Date"
+          },
+          "used": {
+            "type": "integer",
+            "title": "Used"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "remaining": {
+            "type": "integer",
+            "title": "Remaining"
+          }
+        },
+        "type": "object",
+        "required": [
+          "usage_date",
+          "used",
+          "limit",
+          "remaining"
+        ],
+        "title": "DailyUsageOut"
+      },
+      "DraftOut": {
+        "properties": {
+          "draft_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Draft Id"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "wechat_article",
+              "xiaohongshu",
+              "community",
+              "notice"
+            ],
+            "title": "Channel"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "formal",
+              "friendly"
+            ],
+            "title": "Tone"
+          },
+          "review_status": {
+            "type": "string",
+            "title": "Review Status"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "draft_id",
+          "channel",
+          "title",
+          "body",
+          "tone",
+          "review_status",
+          "created_at"
+        ],
+        "title": "DraftOut"
+      },
+      "GenerateAccepted": {
+        "properties": {
+          "parent_job_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Parent Job Id"
+          },
+          "children": {
+            "items": {
+              "$ref": "#/components/schemas/ChildJobRef"
+            },
+            "type": "array",
+            "title": "Children"
+          }
+        },
+        "type": "object",
+        "required": [
+          "parent_job_id",
+          "children"
+        ],
+        "title": "GenerateAccepted"
+      },
+      "GenerateRequest": {
+        "properties": {
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Id"
+          },
+          "manual_inputs": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ManualInputs"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "channels": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "wechat_article",
+                "xiaohongshu",
+                "community",
+                "notice"
+              ]
+            },
+            "type": "array",
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Channels"
+          },
+          "highlights": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Highlights"
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "formal",
+              "friendly"
+            ],
+            "title": "Tone"
+          },
+          "notice_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "membership_open",
+                  "event_reminder",
+                  "policy_change",
+                  "closing_notice"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice Type"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "channels",
+          "highlights",
+          "tone"
+        ],
+        "title": "GenerateRequest",
+        "description": "Request body of POST /api/ops/channel-copy/generate.\n\nEvery rejection here is a 422 produced by FastAPI's RequestValidationError handler."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "ManualInputs": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 600,
+            "minLength": 1,
+            "title": "Summary"
+          },
+          "start_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start At"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "summary"
+        ],
+        "title": "ManualInputs"
+      },
+      "ParentJobStatus": {
+        "properties": {
+          "parent_job_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Parent Job Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "formal",
+              "friendly"
+            ],
+            "title": "Tone"
+          },
+          "children": {
+            "items": {
+              "$ref": "#/components/schemas/ChildJobStatus"
+            },
+            "type": "array",
+            "title": "Children"
+          }
+        },
+        "type": "object",
+        "required": [
+          "parent_job_id",
+          "status",
+          "tone",
+          "children"
+        ],
+        "title": "ParentJobStatus"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

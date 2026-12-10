@@ -1,0 +1,13 @@
+{
+  "ac": "AC2",
+  "mock_fault": "xiaohongshu always fails",
+  "child_status": {
+    "wechat_article": "drafted",
+    "xiaohongshu": "failed",
+    "community": "drafted",
+    "notice": "drafted"
+  },
+  "failed_child_error_code": "gateway_upstream_error",
+  "drafted_count": 3,
+  "parent_status": "done"
+}

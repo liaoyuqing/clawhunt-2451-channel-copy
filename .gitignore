@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+pytest_out.txt
+*.db
+*.sqlite3
+.venv/
+evidence/*.db
+evidence/*.sqlite*
+scripts/dbg_timing.py

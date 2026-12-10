@@ -1,0 +1,104 @@
+{
+  "parallel": {
+    "scenario": "parallel-4-channels",
+    "http_status": 202,
+    "children": 4,
+    "child_status": [
+      "drafted",
+      "drafted",
+      "drafted",
+      "drafted"
+    ],
+    "drafts": [
+      {
+        "channel": "wechat_article",
+        "review_status": "pending_review"
+      },
+      {
+        "channel": "xiaohongshu",
+        "review_status": "pending_review"
+      },
+      {
+        "channel": "community",
+        "review_status": "pending_review"
+      },
+      {
+        "channel": "notice",
+        "review_status": "pending_review"
+      }
+    ],
+    "gateway_fixed_delay_s": 0.3,
+    "serial_sum_s": 1.2,
+    "e2e_elapsed_s": 0.696,
+    "gateway_elapsed_s": 0.297,
+    "gateway_max_in_flight": 4,
+    "start_offsets_s": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "failure": {
+    "scenario": "xiaohongshu-fails",
+    "http_status": 202,
+    "parent_status": "done",
+    "child_status": {
+      "wechat_article": "drafted",
+      "xiaohongshu": "failed",
+      "community": "drafted",
+      "notice": "drafted"
+    },
+    "child_error": {
+      "xiaohongshu": "gateway_upstream_error"
+    },
+    "drafted": 3
+  },
+  "validation": {
+    "scenario": "validation",
+    "cases": {
+      "notice_without_notice_type": {
+        "http_status": 422,
+        "detail": [
+          {
+            "loc": [
+              "body"
+            ],
+            "msg": "Value error, notice_type is required when channels contains notice",
+            "type": "value_error"
+          }
+        ]
+      },
+      "duplicate_channels": {
+        "http_status": 422,
+        "detail": [
+          {
+            "loc": [
+              "body",
+              "channels"
+            ],
+            "msg": "Value error, channels must not contain duplicates",
+            "type": "value_error"
+          }
+        ]
+      },
+      "duplicate_notice": {
+        "http_status": 422,
+        "detail": [
+          {
+            "loc": [
+              "body",
+              "channels"
+            ],
+            "msg": "Value error, channels must not contain duplicates",
+            "type": "value_error"
+          }
+        ]
+      },
+      "valid_control": {
+        "http_status": 202,
+        "detail": null
+      }
+    }
+  }
+}

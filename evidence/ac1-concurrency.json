@@ -1,0 +1,27 @@
+{
+  "ac": "AC1",
+  "channels": [
+    "wechat_article",
+    "xiaohongshu",
+    "community",
+    "notice"
+  ],
+  "children": 4,
+  "drafts": 4,
+  "gateway_fixed_delay_s": 0.3,
+  "gateway_elapsed_s": 0.312,
+  "max_start_offset_s": 0.0,
+  "measured_end_to_end_s": 0.585,
+  "serial_sum_s": 1.2,
+  "speedup_vs_serial": 2.05,
+  "gateway_max_in_flight": 4,
+  "child_status": [
+    "drafted",
+    "drafted",
+    "drafted",
+    "drafted"
+  ],
+  "draft_review_status": [
+    "pending_review"
+  ]
+}
